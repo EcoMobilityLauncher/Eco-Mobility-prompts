@@ -1,21 +1,40 @@
-# Eco Mobility Product Design Capability
+# Eco Mobility Product Design Capability v2.1.0
 
-This directory contains the expanded product design capability that builds on the original Meshy Prompt Launcher.
+Standalone, offline, provider-agnostic toolkit for conceptual product visualization of eco-mobility vehicles.
 
-## Preservation
+## Important
 
-- Original DESCRIPTORS from App.js are preserved exactly.
-- Branding (#0ea5e9 / #22c55e) and prompt construction pattern are unchanged.
-- All generated outputs are **conceptual visualization** only. No structural ratings, electrical ratings or manufacturing tolerances are invented.
+- **Conceptual visualization only.** Never invents structural ratings, electrical specifications, or manufacturing tolerances.
+- Original DESCRIPTORS, branding and prompt structure preserved from EcoMobilityLauncher/Eco-Mobility-prompts.
+- Public-safe material only. Proprietary mechanisms stay in private storage.
 
-## Contents
+## Install (clean / offline)
 
-- `templates/vehicle-categories.json` — expanded vehicle coverage
-- `templates/component-library.json` — modular component fragments + original descriptors
-- `scripts/` — prompt_builder.py, validate_spec.py, batch_family.py, export_package.py
+```bash
+cd design-capability
+pip install -e .
+# or: PYTHONPATH=. python -m eco_mobility.cli --help
+```
 
-## Usage
+## CLI (no internet, no paid models)
 
-See the companion Grok skill `eco-mobility-prompts` for full agent instructions and integration notes (Aether, SecondSelf, CHJ/SAM).
+```bash
+eco-mobility list-categories
+eco-mobility list-components
+eco-mobility build --category "Electric Bicycles" --variation "Urban Commuter" --voltage 48 --capacity 14 --multi-view --json
+eco-mobility family --category "Cargo Bikes and Trikes" --variation "Front-Loader Cargo Trike" --voltage 48 --output family.json
+eco-mobility compat --components battery_enclosure,motor_mounting,wiring_layout
+```
 
-Source attribution and private repository boundaries remain in force.
+## Features
+
+- Deterministic package_id / family_id (content-addressed)
+- Reproducible prompt generation
+- Cross-view consistency checks
+- Structured component compatibility (known vs unvalidated)
+- Optional Meshy formatting adapter (offline)
+- Export packages for catalogs, preliminary BOMs (conceptual), assembly/service docs, commercial presentations, and CHJ/SAM mechanism reuse via existing interfaces
+
+## Integration
+
+Does not create a new authority or registry. Exposes structured JSON for consumption by existing Aether, SecondSelf and CHJ capability interfaces.
