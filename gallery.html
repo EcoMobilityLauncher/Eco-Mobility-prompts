@@ -9,7 +9,7 @@
 <body>
   <header>
     <div class="brand">
-      <img id="logo" alt="Eco Mobility" />
+      <img id="logo" alt="Eco Mobility" hidden />
       <div>
         <h1>Eco Mobility – Gallery</h1>
         <p>Community renders from Meshy (curated via gallery.json)</p>
@@ -33,6 +33,7 @@
       </div>
     </section>
 
+    <p id="gallery-status" role="status"></p>
     <section class="panel" id="cards"></section>
   </main>
 
@@ -40,6 +41,6 @@
     <small>Add entries by editing <code>gallery.json</code> in the repo.</small>
   </footer>
 
-  <script src="gallery.js"></script>
+  <script type="module" src="gallery.js"></script>
 </body>
 </html>

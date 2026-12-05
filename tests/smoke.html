@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Eco Mobility smoke test</title>
+<pre id="results" role="status">RUNNING</pre>
+<script type="module">
+const report = document.getElementById('results');
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+}
+async function frameView(path, ready) {
+  const frame = document.createElement('iframe');
+  frame.title = path;
+  frame.src = path;
+  document.body.append(frame);
+  const start = performance.now();
+  for (;;) {
+    if (frame.contentDocument && ready(frame.contentDocument)) return frame;
+    if (performance.now() - start > 5000) throw new Error(path + ' did not initialize');
+    await new Promise(resolve => setTimeout(resolve, 30));
+  }
+}
+const priorBranding = localStorage.getItem('eco_branding');
+try {
+  localStorage.setItem('eco_branding', 'not valid JSON');
+  for (const file of ['../styles.css', '../app.js', '../gallery.js', '../site-data.js', '../branding.json', '../templates.json', '../gallery.json']) {
+    check((await fetch(file)).ok, 'missing asset: ' + file);
+  }
+  const launcher = await frameView('../', doc => doc.querySelector('#output')?.value);
+  const builder = launcher.contentDocument;
+  check(builder.querySelector('#variation').selectedOptions[0].textContent === 'Touring', 'initial template');
+  check(builder.querySelector('#output').value.includes('electric touring trike'), 'initial prompt body');
+  const volts = builder.querySelector('#voltage');
+  volts.value = '72';
+  volts.dispatchEvent(new Event('input', { bubbles: true }));
+  check(builder.querySelector('#output').value.includes('72V'), 'spec update');
+  const quality = builder.querySelector('input[value=quality]');
+  quality.checked = false;
+  quality.dispatchEvent(new Event('change', { bubbles: true }));
+  check(!builder.querySelector('#output').value.includes('clean topology'), 'descriptor update');
+  const category = builder.querySelector('#category');
+  category.selectedIndex = 1;
+  category.dispatchEvent(new Event('change', { bubbles: true }));
+  check(builder.querySelector('#output').value.includes('urban mobility'), 'different category');
+  check(!builder.querySelector('#download').disabled, 'download available');
+  const gallery = await frameView('../gallery.html', doc => doc.querySelector('.card'));
+  const galleryDoc = gallery.contentDocument;
+  check(galleryDoc.querySelector('.card h3').textContent === 'Sport Trike in Midnight Blue', 'gallery sample renders');
+  const search = galleryDoc.querySelector('#search');
+  search.value = 'no matching title';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  check(!galleryDoc.querySelector('.card') && galleryDoc.querySelector('#gallery-status').textContent, 'empty gallery state');
+  search.value = 'midnight blue';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  check(galleryDoc.querySelectorAll('.card').length === 1, 'gallery filter restores match');
+  report.textContent = 'PASS: assets, launcher, prompt interactions, and gallery filtering';
+} catch (error) {
+  report.textContent = 'FAIL: ' + error.message;
+} finally {
+  if (priorBranding === null) localStorage.removeItem('eco_branding');
+  else localStorage.setItem('eco_branding', priorBranding);
+}
+</script>

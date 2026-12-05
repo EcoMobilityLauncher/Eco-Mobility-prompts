@@ -1,0 +1,18 @@
+{
+  "Electric Trike (Spyder Conversion)": [
+    {
+      "name": "Touring",
+      "prompt": "Create a concept render of an electric touring trike with two front wheels, a single rear wheel, low step-in seating, a sheltered battery enclosure, and compact luggage storage. Show the steering, wheel clearance, and operator access clearly. This is a visual concept, not a fabrication drawing."
+    },
+    {
+      "name": "Utility",
+      "prompt": "Create a concept render of a utility electric trike with two front wheels, a single rear wheel, a removable cargo module, and accessible service panels. Show the frame and cargo module as separate visual assemblies."
+    }
+  ],
+  "Compact Mobility": [
+    {
+      "name": "Urban commuter",
+      "prompt": "Create a concept render of a compact electric urban mobility vehicle with easy entry, visibility-focused lighting, weather protection, and removable storage. Emphasize modular body panels and unobstructed access."
+    }
+  ]
+}
