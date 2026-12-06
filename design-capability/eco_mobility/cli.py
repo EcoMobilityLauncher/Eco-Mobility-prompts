@@ -14,6 +14,7 @@ from . import (
     __version__,
     build_prompt,
     validate_spec,
+    verify_artifact,
     generate_family,
     export_package,
     check_component_compatibility,
@@ -21,6 +22,7 @@ from . import (
     load_vehicle_categories,
     load_component_library,
 )
+from .integrity import KINDS
 
 
 def cmd_list_categories(_args):
@@ -71,6 +73,31 @@ def cmd_build(args):
 
 def _reject_nonfinite(token):
     raise ValueError(f"{token} is not a JSON number.")
+
+
+def _reject_duplicate_keys(pairs):
+    record = {}
+    for key, value in pairs:
+        if key in record:
+            raise ValueError(f"Duplicate JSON object key: {key!r}")
+        record[key] = value
+    return record
+
+
+def cmd_verify(args):
+    try:
+        value = json.loads(Path(args.file).read_text(encoding="utf-8"),
+                           parse_constant=_reject_nonfinite,
+                           object_pairs_hook=_reject_duplicate_keys)
+        valid = verify_artifact(value, expected_digest=args.expected_digest,
+                                expected_kind=args.kind)
+        result = {"valid": valid}
+        if not valid:
+            result["error"] = "Artifact integrity, kind, or expected digest did not match."
+    except (OSError, ValueError, RecursionError) as exc:
+        result = {"valid": False, "error": str(exc)}
+    print(json.dumps(result, indent=2))
+    return 0 if result["valid"] else 2
 
 
 def cmd_validate(args):
@@ -175,6 +202,12 @@ def main(argv=None):
     source.add_argument("--spec", help="JSON string")
     source.add_argument("--file", help="path to JSON file")
     p.set_defaults(func=cmd_validate)
+
+    p = sub.add_parser("verify", help="verify an artifact digest without invoking a provider")
+    p.add_argument("--file", required=True, help="path to a built artifact JSON file")
+    p.add_argument("--expected-digest", help="separately recorded sha256:<64 lowercase hex>")
+    p.add_argument("--kind", choices=KINDS)
+    p.set_defaults(func=cmd_verify)
 
     p = sub.add_parser("family")
     p.add_argument("--category", required=True)

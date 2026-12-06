@@ -18,11 +18,13 @@ from .core import (
     check_cross_view_consistency,
     check_component_compatibility,
 )
+from .integrity import verify_artifact
 from .library import load_vehicle_categories, load_component_library, ORIGINAL_DESCRIPTORS, BRANDING
 
 __all__ = [
     "build_prompt",
     "validate_spec",
+    "verify_artifact",
     "generate_family",
     "export_package",
     "compute_package_id",

@@ -10,6 +10,7 @@ import math
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from .integrity import seal_artifact, verify_artifact
 from .library import (
     ORIGINAL_DESCRIPTORS,
     DEFAULT_DESCRIPTORS,
@@ -171,7 +172,8 @@ def build_prompt(
     if extras:
         warnings.append("User-supplied quantitative specs are included as-is and are not validated by this tool.")
 
-    return {
+    return seal_artifact("design", {
+        "conceptual_only": True,
         "prompt": full_prompt,
         "package_id": package_id,
         "schema_version": SCHEMA_VERSION,
@@ -191,7 +193,7 @@ def build_prompt(
         "warnings": warnings,
         "attribution": "Original DESCRIPTORS and structure from EcoMobilityLauncher/Eco-Mobility-prompts. Expanded material is conceptual.",
         "reproducible": True,
-    }
+    })
 
 
 def validate_spec(spec: Any) -> Dict[str, Any]:
@@ -425,7 +427,8 @@ def generate_family(
     }
     family_id = compute_package_id(family_payload, namespace="eco-family")
 
-    return {
+    return seal_artifact("family", {
+        "conceptual_only": True,
         "family_id": family_id,
         "schema_version": SCHEMA_VERSION,
         "category": category,
@@ -439,7 +442,7 @@ def generate_family(
             "specifications, structural ratings, electrical ratings, or manufacturing tolerances."
         ],
         "reproducible": True,
-    }
+    })
 
 
 def export_package(
@@ -457,6 +460,14 @@ def export_package(
         "reusable-design-mechanisms-for-CHJ-SAM",
     ]
 
+    for index, item in enumerate(items, start=1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Export item {index} must be a JSON object.")
+        # Legacy unsealed entries can be preserved. If a receipt is supplied,
+        # do not silently wrap stale or altered child content in a new digest.
+        if "artifact_integrity" in item and not verify_artifact(item):
+            raise ValueError(f"Export item {index} has invalid artifact integrity.")
+
     id_payload = {
         "name": package_name,
         "item_ids": [i.get("package_id") for i in items],
@@ -464,7 +475,8 @@ def export_package(
     }
     package_id = compute_package_id(id_payload, namespace="eco-package")
 
-    return {
+    return seal_artifact("export", {
+        "conceptual_only": True,
         "package_id": package_id,
         "package_name": package_name,
         "schema_version": SCHEMA_VERSION,
@@ -482,4 +494,4 @@ def export_package(
             "meshy_adapter": "Optional — see adapters/meshy.py for prompt formatting helpers.",
         },
         "reproducible": True,
-    }
+    })

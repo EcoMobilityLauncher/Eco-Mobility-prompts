@@ -50,6 +50,32 @@ Outputs remain conceptual; validation does not certify user-supplied ratings.
 - Optional Meshy formatting adapter (offline)
 - Export packages for catalogs, preliminary BOMs (conceptual), assembly/service docs, commercial presentations, and CHJ/SAM mechanism reuse via existing interfaces
 
+## Artifact integrity
+
+The existing package and family IDs stay stable. They are not file checksums.
+New design, family and export results also include
+`artifact_integrity: {schema, kind, digest}`. Verify a saved result offline:
+
+```bash
+eco-mobility verify --file artifact.json --kind design
+eco-mobility verify --file artifact.json --expected-digest "sha256:<recorded hex>"
+```
+
+The v1 digest is full SHA-256 over the UTF-8 bytes of
+`{"schema":"eco-mobility-artifact.v1","kind":...,"payload":...}`
+serialized with Python 3 JSON: keys sorted by Unicode code point, separators
+`(",", ":")`, Unicode left unescaped where JSON permits, and only finite JSON
+values. The payload includes every top-level field except
+`artifact_integrity`, including nested items and their receipts. Whitespace
+and object-key order in the saved file do not matter; array order does. This
+is not an assertion of RFC 8785 numeric canonicalization. Legacy entries
+without a receipt require separate provenance; an export checksum does not
+retroactively make them independently verified.
+
+A matching embedded checksum checks consistency, not authorship. Use a
+separately trusted digest to check identity across a handoff. This is neither
+a signature nor engineering qualification.
+
 ## Integration
 
 Does not create a new authority or registry. Exposes structured JSON for consumption by existing Aether, SecondSelf and CHJ capability interfaces.
