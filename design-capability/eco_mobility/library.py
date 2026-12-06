@@ -138,27 +138,45 @@ PUBLIC_COMPONENT_LIBRARY: Dict[str, Any] = {
 }
 
 
+def _read_catalog(filename: str, key: str) -> Dict[str, Any]:
+    path = DATA_DIR / filename
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Cannot load {filename}: {exc}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get(key), dict) or not data[key]:
+        raise ValueError(f"Invalid {filename}: expected a nonempty {key} object.")
+    return data
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
 def load_vehicle_categories() -> Dict[str, Any]:
-    path = DATA_DIR / "vehicle-categories.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    return {
-        "meta": {"version": "2.1.0", "note": "fallback"},
-        "categories": {
-            "Electric Bicycles": [
-                {"name": "Urban Commuter", "prompt": "Photorealistic electric bicycle for urban commuting, step-through or diamond frame, integrated battery, hub or mid-drive motor, clean cable routing, practical fenders and rack mounts."}
-            ]
-        },
-    }
+    data = _read_catalog("vehicle-categories.json", "categories")
+    for category, variants in data["categories"].items():
+        if not _text(category) or not isinstance(variants, list) or not variants:
+            raise ValueError(f"Invalid vehicle-categories.json category: {category!r}")
+        seen = set()
+        for variant in variants:
+            if not isinstance(variant, dict) or not _text(variant.get("name")) or not _text(variant.get("prompt")):
+                raise ValueError(f"Invalid vehicle-categories.json variation in {category!r}.")
+            name = variant["name"].casefold()
+            if name in seen:
+                raise ValueError(f"Duplicate vehicle-categories.json variation in {category!r}: {variant['name']!r}")
+            seen.add(name)
+    return data
 
 
 def load_component_library() -> Dict[str, Any]:
-    path = DATA_DIR / "component-library.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    return PUBLIC_COMPONENT_LIBRARY
+    data = _read_catalog("component-library.json", "components")
+    for key, component in data["components"].items():
+        if (not _text(key) or not isinstance(component, dict)
+                or not _text(component.get("prompt_fragment")) or not _text(component.get("description"))):
+            raise ValueError(f"Invalid component-library.json entry: {key!r}")
+    return data
 
 
 def get_component(comp_id: str) -> Dict[str, Any] | None:
-    lib = load_component_library()
-    return lib.get("components", {}).get(comp_id)
+    return load_component_library()["components"].get(comp_id)

@@ -6,6 +6,7 @@ Deterministic package identities and reproducible prompt generation.
 from __future__ import annotations
 import hashlib
 import json
+import math
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -15,7 +16,6 @@ from .library import (
     BRANDING,
     load_vehicle_categories,
     load_component_library,
-    get_component,
 )
 
 SCHEMA_VERSION = "2.1.0"
@@ -33,15 +33,74 @@ def compute_package_id(payload: Dict[str, Any], namespace: str = "eco-mobility")
 
 
 def get_base_prompt(category: str, variation: str) -> str:
-    data = load_vehicle_categories()
-    cats = data.get("categories", {})
+    if not isinstance(category, str) or not category.strip():
+        raise ValueError("category must be a nonempty string.")
+    if not isinstance(variation, str) or not variation.strip():
+        raise ValueError("variation must be a nonempty string.")
+    cats = load_vehicle_categories()["categories"]
     if category not in cats:
         raise ValueError(f"Unknown category: {category}. Available: {list(cats.keys())}")
     for item in cats[category]:
-        if item["name"].lower() == variation.lower():
+        if item["name"].casefold() == variation.casefold():
             return item["prompt"]
     names = [i["name"] for i in cats[category]]
     raise ValueError(f"Unknown variation '{variation}' in {category}. Available: {names}")
+
+
+_TEXT_FIELDS = ("controller", "finish", "notes", "seed")
+_NUMERIC_LABEL_FIELDS = ("voltage", "capacity", "power")
+_FLAG_FIELDS = ("multi_view", "exploded", "conceptual_only")
+_SPEC_FIELDS = frozenset(("category", "variation", "descriptors", "components",
+                         *_TEXT_FIELDS, *_NUMERIC_LABEL_FIELDS, *_FLAG_FIELDS))
+
+
+def _resolve_spec(spec: Any) -> Tuple[str, List[str], List[Tuple[str, str]]]:
+    """Resolve the exact inputs used by both validation and rendering."""
+    if not isinstance(spec, dict):
+        raise ValueError("Specification must be a JSON object.")
+    unknown = [repr(key) for key in spec if key not in _SPEC_FIELDS]
+    if unknown:
+        raise ValueError("Unsupported specification fields: " + ", ".join(sorted(unknown)))
+    base = get_base_prompt(spec.get("category"), spec.get("variation"))
+    for key in _TEXT_FIELDS:
+        value = spec.get(key)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"{key} must be a string or null.")
+    for key in _NUMERIC_LABEL_FIELDS:
+        value = spec.get(key)
+        if value is not None and not (isinstance(value, str) or type(value) is int
+                                     or (type(value) is float and math.isfinite(value))):
+            raise ValueError(f"{key} must be text, a finite number, or null.")
+    for key in _FLAG_FIELDS:
+        if key in spec and type(spec[key]) is not bool:
+            raise ValueError(f"{key} must be a boolean.")
+    if spec.get("conceptual_only", True) is not True:
+        raise ValueError("conceptual_only must be true; engineering validation is not supported.")
+
+    for key in ("descriptors", "components"):
+        value = spec.get(key)
+        if value is not None and not (isinstance(value, list)
+                and all(isinstance(item, str) and bool(item.strip()) for item in value)):
+            raise ValueError(f"{key} must be a list of nonempty strings or null.")
+    supplied = spec.get("descriptors")
+    descriptors = list(DEFAULT_DESCRIPTORS if supplied is None else supplied)
+    for value in descriptors:
+        if value not in ORIGINAL_DESCRIPTORS:
+            raise ValueError(f"Unknown descriptor: {value!r}")
+    if spec.get("multi_view") and "cameras" not in descriptors:
+        descriptors.append("cameras")
+    if spec.get("exploded") and "exploded" not in descriptors:
+        descriptors.append("exploded")
+    ordered = [key for key in ORIGINAL_DESCRIPTORS if key in descriptors]
+
+    resolved = []
+    if spec.get("components"):
+        catalog = load_component_library()["components"]
+        for key in spec["components"]:
+            if key not in catalog:
+                raise ValueError(f"Unknown component: {key!r}")
+            resolved.append((key, catalog[key]["prompt_fragment"]))
+    return base, ordered, resolved
 
 
 def build_prompt(
@@ -64,7 +123,7 @@ def build_prompt(
     Build a complete, reproducible prompt.
     Same inputs always produce the same prompt text and package_id.
     """
-    base = get_base_prompt(category, variation)
+    base, ordered, resolved = _resolve_spec(locals())
 
     extras = []
     if voltage:
@@ -81,23 +140,9 @@ def build_prompt(
 
     note_str = f" Notes: {notes}." if notes else ""
 
-    desc_list = list(descriptors) if descriptors is not None else list(DEFAULT_DESCRIPTORS)
-    if multi_view and "cameras" not in desc_list:
-        desc_list.append("cameras")
-    if exploded and "exploded" not in desc_list:
-        desc_list.append("exploded")
-
-    ordered = [d for d in ["materials", "wiring", "textures", "lighting", "cameras", "exploded", "colorways", "quality"] if d in desc_list]
-    desc_str = "".join(ORIGINAL_DESCRIPTORS[d] for d in ordered if d in ORIGINAL_DESCRIPTORS)
-
-    comp_str = ""
-    used_comps = []
-    if components:
-        for c in components:
-            info = get_component(c)
-            if info:
-                used_comps.append(c)
-                comp_str += " " + info["prompt_fragment"]
+    desc_str = "".join(ORIGINAL_DESCRIPTORS[key] for key in ordered)
+    comp_str = "".join(" " + fragment for _, fragment in resolved)
+    used_comps = [key for key, _ in resolved]
 
     full_prompt = f"{base}{extra_str}{note_str}{desc_str}{comp_str}".strip()
 
@@ -119,12 +164,10 @@ def build_prompt(
     }
     package_id = compute_package_id(id_payload)
 
-    warnings = []
-    if conceptual_only:
-        warnings.append(
-            "CONCEPTUAL visualization only. Do not interpret any values as engineering-validated "
-            "specifications, structural ratings, electrical ratings, or manufacturing tolerances."
-        )
+    warnings = [
+        "CONCEPTUAL visualization only. Do not interpret any values as engineering-validated "
+        "specifications, structural ratings, electrical ratings, or manufacturing tolerances."
+    ]
     if extras:
         warnings.append("User-supplied quantitative specs are included as-is and are not validated by this tool.")
 
@@ -151,37 +194,26 @@ def build_prompt(
     }
 
 
-def validate_spec(spec: Dict[str, Any]) -> Dict[str, Any]:
+def validate_spec(spec: Any) -> Dict[str, Any]:
     issues: List[str] = []
     warnings: List[str] = []
     recommendations: List[str] = []
 
-    for f in ("category", "variation"):
-        if not spec.get(f):
-            issues.append(f"Missing required field: {f}")
-
     try:
-        cats = load_vehicle_categories()["categories"]
-        cat = spec.get("category")
-        if cat and cat not in cats:
-            issues.append(f"Unknown category '{cat}'. Available: {list(cats.keys())}")
-        elif cat:
-            names = [i["name"] for i in cats[cat]]
-            var = spec.get("variation")
-            if var and var not in names:
-                issues.append(f"Unknown variation '{var}' for {cat}. Available: {names}")
-    except Exception as e:
-        warnings.append(f"Could not fully validate categories: {e}")
+        _resolve_spec(spec)
+    except ValueError as exc:
+        issues.append(str(exc))
 
-    for f in ("voltage", "capacity", "power", "finish"):
-        if not spec.get(f):
-            recommendations.append(f"Consider providing '{f}' for a more complete prompt.")
+    if isinstance(spec, dict):
+        for f in ("voltage", "capacity", "power", "finish"):
+            if not spec.get(f):
+                recommendations.append(f"Consider providing '{f}' for a more complete prompt.")
 
-    if not spec.get("controller"):
-        warnings.append("Controller not specified — electronics packaging will remain generic.")
+        if not spec.get("controller"):
+            warnings.append("Controller not specified — electronics packaging will remain generic.")
 
-    if spec.get("exploded") and not spec.get("components"):
-        warnings.append("Exploded view requested without explicit component list; default separation will be used.")
+        if spec.get("exploded") and not spec.get("components"):
+            warnings.append("Exploded view requested without explicit component list; default separation will be used.")
 
     warnings.append(
         "All outputs remain CONCEPTUAL. This tool never assigns structural ratings, continuous current limits, or manufacturing tolerances."

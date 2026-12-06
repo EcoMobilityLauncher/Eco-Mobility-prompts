@@ -38,8 +38,8 @@ def cmd_list_components(_args):
 
 
 def cmd_build(args):
-    descs = [d.strip() for d in args.descriptors.split(",")] if args.descriptors else None
-    comps = [c.strip() for c in args.components.split(",")] if args.components else None
+    descs = [d.strip() for d in args.descriptors.split(",")] if args.descriptors is not None else None
+    comps = [c.strip() for c in args.components.split(",")] if args.components is not None else None
     try:
         result = build_prompt(
             category=args.category,
@@ -69,12 +69,20 @@ def cmd_build(args):
         print("WARNING: CONCEPTUAL visualization only.", file=sys.stderr)
 
 
+def _reject_nonfinite(token):
+    raise ValueError(f"{token} is not a JSON number.")
+
+
 def cmd_validate(args):
-    if args.file:
-        spec = json.loads(Path(args.file).read_text(encoding="utf-8"))
-    else:
-        spec = json.loads(args.spec)
-    print(json.dumps(validate_spec(spec), indent=2))
+    try:
+        raw = Path(args.file).read_text(encoding="utf-8") if args.file is not None else args.spec
+        spec = json.loads(raw, parse_constant=_reject_nonfinite)
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"valid": False, "issues": [f"Cannot read specification: {exc}"]}, indent=2))
+        return 2
+    result = validate_spec(spec)
+    print(json.dumps(result, indent=2))
+    return 0 if result["valid"] else 2
 
 
 def cmd_family(args):
@@ -110,10 +118,20 @@ def cmd_compat(args):
 
 
 def cmd_export(args):
-    specs = json.loads(Path(args.specs_file).read_text(encoding="utf-8"))
+    if not args.name or Path(args.name).name != args.name or args.name in {".", ".."}:
+        raise ValueError("Package name must be a single filename stem.")
+    specs = json.loads(Path(args.specs_file).read_text(encoding="utf-8"),
+                       parse_constant=_reject_nonfinite)
+    if not isinstance(specs, list) or not specs:
+        raise ValueError("Export specifications must be a nonempty JSON array.")
     items = []
-    for s in specs:
-        items.append(build_prompt(**s))
+    for index, spec in enumerate(specs, start=1):
+        if not isinstance(spec, dict):
+            raise ValueError(f"Export specification {index}: expected a JSON object.")
+        try:
+            items.append(build_prompt(**spec))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Export specification {index}: {exc}") from exc
     package = export_package(items, package_name=args.name)
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -153,8 +171,9 @@ def main(argv=None):
     p.set_defaults(func=cmd_build)
 
     p = sub.add_parser("validate")
-    p.add_argument("--spec", help="JSON string")
-    p.add_argument("--file", help="path to JSON file")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--spec", help="JSON string")
+    source.add_argument("--file", help="path to JSON file")
     p.set_defaults(func=cmd_validate)
 
     p = sub.add_parser("family")
@@ -180,8 +199,12 @@ def main(argv=None):
     p.set_defaults(func=cmd_export)
 
     args = parser.parse_args(argv)
-    args.func(args)
+    try:
+        return args.func(args)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

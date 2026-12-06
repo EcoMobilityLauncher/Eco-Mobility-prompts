@@ -26,6 +26,21 @@ eco-mobility family --category "Cargo Bikes and Trikes" --variation "Front-Loade
 eco-mobility compat --components battery_enclosure,motor_mounting,wiring_layout
 ```
 
+### Validate before building
+
+```bash
+eco-mobility validate --spec '{"category":"Electric Bicycles","variation":"urban commuter"}'
+eco-mobility validate --file spec.json
+```
+
+Choose exactly one input. Exit status 0 means the specification is usable by
+the prompt builder; status 2 means the input, selection, or catalog is invalid.
+Validation prints a JSON result for a supplied input. Category names match the
+catalog exactly; variation names are case-insensitive. Unknown component and
+descriptor IDs are errors, not silently dropped. The packaged catalogs are
+required; missing or malformed data does not substitute an incomplete catalog.
+Outputs remain conceptual; validation does not certify user-supplied ratings.
+
 ## Features
 
 - Deterministic package_id / family_id (content-addressed)
