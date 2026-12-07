@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "version": "2.1.0",
+    "note": "Conceptual geometry reference language only. Not engineering drawings or validated dimensions."
+  },
+  "references": {
+    "modular-electric-cargo-trike": {
+      "id": "geo-cargo-trike-v1",
+      "name": "Modular Electric Cargo Trike — Geometry Reference v1",
+      "category": "Cargo Bikes and Trikes",
+      "variation": "Front-Loader Cargo Trike",
+      "locked_language": [
+        "stable three-wheel stance with two forward load wheels and one rear drive wheel",
+        "large forward cargo volume ahead of the rider",
+        "rider seated behind the cargo area with upright commuting posture",
+        "integrated battery tray low in the frame between the cargo box and the rear wheel",
+        "mid-drive or rear-hub motor placement at the driven rear wheel interface",
+        "clean cable routing along the main longitudinal frame members",
+        "modular cargo box or platform that attaches at standardized interface points on the forward frame",
+        "practical fenders, lighting mounts and service access panels"
+      ],
+      "prompt_anchor": "Maintain identical overall vehicle proportions and component placement across all views and variants: three-wheel front-loader layout, cargo volume forward of the rider, battery low amidships, driven rear wheel, upright rider position behind cargo. Do not redesign the basic geometry between renders.",
+      "colorways_allowed": [
+        "satin graphite + eco-green accent",
+        "matte desert khaki + black hardware",
+        "metallic midnight blue + neon green pinstripe"
+      ],
+      "configurations": {
+        "cargo": "enclosed or open cargo box for goods",
+        "commercial_delivery": "secure lockable cargo volume with high-visibility markings",
+        "utility": "flat platform or open stake-bed style cargo area"
+      }
+    }
+  }
+}

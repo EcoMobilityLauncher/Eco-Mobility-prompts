@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eco-mobility"
+version = "2.1.0"
+description = "Eco Mobility Product Design Capability — standalone, offline, conceptual visualization toolkit"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "See original EcoMobilityLauncher repository and skill attribution" }
+authors = [{ name = "EcoMobilityLauncher" }]
+dependencies = []
+
+[project.scripts]
+eco-mobility = "eco_mobility.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["eco_mobility*"]
+
+[tool.setuptools.package-data]
+eco_mobility = ["data/*.json"]
