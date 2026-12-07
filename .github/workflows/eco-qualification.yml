@@ -1,0 +1,40 @@
+name: Eco toolkit qualification
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  installed-wheel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build and test the installed wheel outside the source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/eco-wheel.XXXXXX")"
+          python3 -m venv "$work/venv"
+          export PATH="$work/venv/bin:$PATH"
+          python -m pip install --disable-pip-version-check setuptools==80.9.0 wheel==0.45.1 pytest==8.4.2
+          export PIP_NO_INDEX=1
+          python -m pip wheel --no-build-isolation --no-deps --wheel-dir "$work/dist" "$GITHUB_WORKSPACE/design-capability"
+          python -m pip install --no-deps "$work"/dist/eco_mobility-*.whl
+          cp -R "$GITHUB_WORKSPACE/design-capability/tests" "$work/tests"
+          cd "$work"
+          python -I - <<'PY'
+          from pathlib import Path
+          import sys
+          import eco_mobility
+          from eco_mobility.adapters import meshy
+
+          for module in (eco_mobility, meshy):
+              assert Path(module.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()), module.__file__
+          PY
+          python -I -m pytest -q tests
+          eco-mobility --help
