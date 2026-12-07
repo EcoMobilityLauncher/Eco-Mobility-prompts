@@ -1,0 +1,104 @@
+{
+  "meta": {
+    "source": "EcoMobilityLauncher/Eco-Mobility-prompts + expanded product design capability",
+    "attribution": "Original descriptors, branding and prompt structure preserved from EcoMobilityLauncher repository. Expansions are conceptual visualization aids only.",
+    "version": "2.0",
+    "note": "All base prompts are conceptual. Do not treat any numerical values as engineering-validated. Never invent structural ratings, electrical ratings, or manufacturing tolerances."
+  },
+  "categories": {
+    "Electric Bicycles": [
+      {
+        "name": "Urban Commuter",
+        "prompt": "Photorealistic electric bicycle for urban commuting, step-through or diamond frame, integrated battery, hub or mid-drive motor, clean cable routing, practical fenders and rack mounts."
+      },
+      {
+        "name": "Cargo / Longtail",
+        "prompt": "Photorealistic electric cargo bicycle or longtail, extended rear rack or front cargo area, reinforced frame, high-capacity battery placement, robust wheels and brakes, modular cargo accessories."
+      },
+      {
+        "name": "Mountain / Trail",
+        "prompt": "Photorealistic electric mountain bicycle, full-suspension or hardtail geometry, mid-drive motor, removable battery, aggressive tires, protected components for off-road use."
+      }
+    ],
+    "Cargo Bikes and Trikes": [
+      {
+        "name": "Front-Loader Cargo Trike",
+        "prompt": "Photorealistic front-loader electric cargo trike, large forward cargo box or platform, stable three-wheel stance, integrated battery and motor, weather-capable options."
+      },
+      {
+        "name": "Rear-Cargo Utility Trike",
+        "prompt": "Photorealistic rear-cargo electric utility trike, spacious rear platform or box, passenger or goods capability, practical controls and lighting."
+      }
+    ],
+    "Recumbent and Reverse Trikes": [
+      {
+        "name": "Recumbent Trike",
+        "prompt": "Photorealistic recumbent electric trike, low seating position, tadpole or delta configuration, aerodynamic body options, comfortable ergonomics, battery and motor integration."
+      },
+      {
+        "name": "Reverse Trike / Spyder Style",
+        "prompt": "Photorealistic reverse trike or spyder-style electric three-wheeler, two front wheels one rear, sport or touring posture, enclosed or open cockpit options."
+      }
+    ],
+    "Enclosed Micro-EVs and Velomobiles": [
+      {
+        "name": "Velomobile",
+        "prompt": "Photorealistic enclosed velomobile, aerodynamic full fairing, recumbent seating, electric assist, weather protection, efficient packaging of battery and drivetrain."
+      },
+      {
+        "name": "Micro-EV Pod",
+        "prompt": "Photorealistic compact enclosed micro-EV, one or two seats, lightweight body, modular battery system, urban-focused dimensions, clear visibility and access."
+      }
+    ],
+    "Modular Conversion Kits": [
+      {
+        "name": "Bicycle Conversion Kit",
+        "prompt": "Photorealistic modular electric conversion kit for conventional bicycles, mid-drive or hub motor options, battery packs with mounting hardware, controller and display, clean integration points."
+      },
+      {
+        "name": "Trike / Quad Conversion",
+        "prompt": "Photorealistic modular conversion system for trikes or small quads, scalable motor and battery modules, standardized interfaces for frame attachment."
+      }
+    ],
+    "Utility Delivery and Commercial": [
+      {
+        "name": "Last-Mile Delivery Vehicle",
+        "prompt": "Photorealistic electric last-mile delivery vehicle or cargo trike, secure cargo volume, weather protection, professional fleet-oriented detailing, high-visibility markings."
+      },
+      {
+        "name": "Commercial Utility Platform",
+        "prompt": "Photorealistic modular commercial utility electric platform, interchangeable body modules, robust chassis, service-accessible components."
+      }
+    ],
+    "Solar-Assisted Vehicles and Trailers": [
+      {
+        "name": "Solar-Assisted Bike or Trike",
+        "prompt": "Photorealistic solar-assisted electric bicycle or trike, integrated or modular solar panels, battery charging support, efficient power management layout."
+      },
+      {
+        "name": "Solar Trailer or Range Extender",
+        "prompt": "Photorealistic solar-assisted trailer or range-extender module for eco-mobility vehicles, panel array, battery storage, clean mechanical and electrical interface to the primary vehicle."
+      }
+    ],
+    "Adaptive Mobility Vehicles": [
+      {
+        "name": "Adaptive Handcycle / Trike",
+        "prompt": "Photorealistic adaptive electric handcycle or trike, accessible seating and controls, hand-powered or power-assist options, secure positioning, practical transfer features."
+      },
+      {
+        "name": "Accessible Micro-EV",
+        "prompt": "Photorealistic accessible micro-EV or mobility vehicle, easy entry, adaptive seating or wheelchair accommodation options, intuitive controls, safety-focused design language."
+      }
+    ],
+    "Modular Battery and Drivetrain Systems": [
+      {
+        "name": "Modular Battery Pack",
+        "prompt": "Photorealistic modular battery pack system for eco-mobility, standardized form factors, clear interconnects, thermal and structural considerations shown conceptually, serviceable design."
+      },
+      {
+        "name": "Modular Drivetrain Unit",
+        "prompt": "Photorealistic modular electric drivetrain unit, motor, gearbox or direct drive options, mounting interfaces, cooling and wiring provisions shown for conceptual integration."
+      }
+    ]
+  }
+}
